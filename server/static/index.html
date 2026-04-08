@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html>
+<head>
+<title>SupportOps RL Environment</title>
+
+<style>
+body {
+    margin: 0;
+    font-family: 'Segoe UI', sans-serif;
+    background: linear-gradient(135deg, #0f172a, #1e293b);
+    color: white;
+    display: flex;
+    justify-content: center;
+}
+
+.container {
+    width: 650px;
+    margin-top: 30px;
+}
+
+/* HEADER */
+.header {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.header h1 {
+    margin: 0;
+}
+
+.status {
+    text-align: center;
+    color: #22c55e;
+    font-weight: bold;
+    margin-bottom: 5px;
+}
+
+.mode {
+    text-align: center;
+    color: #94a3b8;
+    font-size: 13px;
+    margin-bottom: 15px;
+}
+
+/* INFO BOX */
+.info {
+    background: rgba(255,255,255,0.05);
+    padding: 15px;
+    border-radius: 12px;
+    margin-bottom: 15px;
+    font-size: 14px;
+    line-height: 1.5;
+}
+
+/* CHAT */
+.chat-box {
+    background: rgba(255,255,255,0.05);
+    backdrop-filter: blur(10px);
+    padding: 20px;
+    border-radius: 15px;
+    height: 300px;
+    overflow-y: auto;
+}
+
+.msg {
+    margin: 10px 0;
+    opacity: 0;
+    animation: fadeIn 0.4s forwards;
+}
+
+.user { color: #38bdf8; }
+.agent { color: #22c55e; }
+
+@keyframes fadeIn {
+    to { opacity: 1; }
+}
+
+/* INPUT */
+input {
+    width: 75%;
+    padding: 12px;
+    border-radius: 10px;
+    border: none;
+    margin-top: 10px;
+}
+
+button {
+    padding: 12px;
+    border: none;
+    border-radius: 10px;
+    background: #22c55e;
+    color: white;
+    cursor: pointer;
+    margin-top: 10px;
+}
+
+/* STATS */
+.stats {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 10px;
+}
+
+/* REWARD BAR */
+.bar {
+    height: 8px;
+    background: #334155;
+    border-radius: 10px;
+    overflow: hidden;
+}
+
+.fill {
+    height: 100%;
+    width: 0%;
+    background: #22c55e;
+    transition: width 0.3s;
+}
+
+.footer {
+    margin-top: 10px;
+    font-size: 12px;
+    opacity: 0.7;
+    text-align: center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <!-- HEADER -->
+    <div class="header">
+        <h1>🤖 SupportOps RL Environment</h1>
+        <p>Interactive Evaluation Dashboard</p>
+    </div>
+
+    <div class="status">🟢 Environment Active</div>
+    <div class="mode">🧪 Mode: Manual Evaluation (Agent simulated via UI)</div>
+
+    <!-- INFO -->
+    <div class="info">
+        <h3>🧠 How it works</h3>
+        <p>
+            This environment simulates real-world customer support scenarios using reinforcement learning.
+        </p>
+        <ul>
+            <li>⚙️ Environment → generates customer issues</li>
+            <li>🤖 Agent → (inference.py) generates responses</li>
+            <li>📊 Reward → evaluates response quality</li>
+        </ul>
+    </div>
+
+    <!-- RESET -->
+    <button onclick="resetEnv()">🔄 Reset Environment</button>
+
+    <!-- CHAT -->
+    <div class="chat-box" id="chat"></div>
+
+    <!-- INPUT -->
+    <input id="input" placeholder="Type agent response..." />
+    <button onclick="send()">Send</button>
+
+    <!-- STATS -->
+    <div class="stats">
+        <span id="step">Step: 0</span>
+        <span id="sentiment">😐</span>
+    </div>
+
+    <!-- REWARD -->
+    <div class="bar">
+        <div class="fill" id="rewardBar"></div>
+    </div>
+
+    <div id="rewardText"></div>
+
+    <!-- FOOTER -->
+    <div class="footer">
+        Inference agent runs separately via inference.py using HuggingFace router
+    </div>
+
+</div>
+
+<script>
+
+let chat = document.getElementById("chat");
+let step = 0;
+
+function addMessage(text, type) {
+    let div = document.createElement("div");
+    div.className = "msg " + type;
+    div.innerText = text;
+    chat.appendChild(div);
+    chat.scrollTop = chat.scrollHeight;
+}
+
+async function resetEnv() {
+    let res = await fetch("/reset", { method: "POST" });
+    let data = await res.json();
+
+    chat.innerHTML = "";
+    step = 0;
+
+    addMessage("User: " + data.observation.customer_message, "user");
+
+    document.getElementById("rewardBar").style.width = "0%";
+    document.getElementById("rewardText").innerText = "";
+    document.getElementById("step").innerText = "Step: 0";
+    document.getElementById("sentiment").innerText = "😐";
+}
+
+async function send() {
+    let input = document.getElementById("input").value;
+
+    if (!input) return;
+
+    addMessage("Agent: " + input, "agent");
+
+    let res = await fetch("/step", {
+        method: "POST",
+        headers: {"Content-Type": "application/json"},
+        body: JSON.stringify({
+            reply: input,
+            action_type: "respond",
+            category: "general"
+        })
+    });
+
+    let data = await res.json();
+
+    step++;
+    document.getElementById("step").innerText = "Step: " + step;
+
+    let reward = data.reward;
+
+    document.getElementById("rewardText").innerText =
+        "Reward: " + reward.toFixed(2);
+
+    document.getElementById("rewardBar").style.width =
+        (reward * 100) + "%";
+
+    // sentiment indicator
+    if (reward > 0.6) document.getElementById("sentiment").innerText = "😊";
+    else if (reward > 0.3) document.getElementById("sentiment").innerText = "😐";
+    else document.getElementById("sentiment").innerText = "😡";
+
+    document.getElementById("input").value = "";
+}
+
+</script>
+
+</body>
+</html>

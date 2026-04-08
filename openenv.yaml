@@ -1,0 +1,22 @@
+name: supportops-env
+version: 1.0
+
+observation_space:
+  ticket_id: string
+  customer_message: string
+  history: list
+  sentiment: string
+  status: string
+
+action_space:
+  reply: string
+  action_type: string
+  category: string
+
+tasks:
+  - easy
+  - medium
+  - hard
+
+description: "SupportOps is a realistic customer support simulation environment. The environment models multi-turn interactions where agents must interpret user issues, maintain conversational context, and take appropriate actions such as responding, escalating, or resolving tickets. "
+author: "Team Slashers"
