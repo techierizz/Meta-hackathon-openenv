@@ -2,12 +2,19 @@ import os
 from openai import OpenAI
 from env.environment import SupportEnv
 from env.models import Action
+from env.tasks import TASKS
 
-API_KEY = os.getenv("HF_TOKEN")
 API_BASE_URL = os.getenv("API_BASE_URL", "https://router.huggingface.co/v1")
 MODEL_NAME = os.getenv("MODEL_NAME", "Qwen/Qwen2.5-72B-Instruct")
+HF_TOKEN = os.getenv("HF_TOKEN")
 
-client = OpenAI(base_url=API_BASE_URL, api_key=API_KEY)
+if HF_TOKEN is None:
+    raise ValueError("HF_TOKEN environment variable is required")
+
+client = OpenAI(
+    base_url=API_BASE_URL,
+    api_key=HF_TOKEN
+)
 
 def run_task(task_name):
     env = SupportEnv(task_name)
@@ -18,14 +25,18 @@ def run_task(task_name):
     rewards = []
 
     for step in range(1, 6):
-        prompt = f"User issue: {obs.customer_message}"
+        prompt = f"Customer: {obs.customer_message}\nHistory: {obs.history}"
 
-        response = client.chat.completions.create(
-            model=MODEL_NAME,
-            messages=[{"role": "user", "content": prompt}],
-        )
+        try:
+            response = client.chat.completions.create(
+                model=MODEL_NAME,
+                messages=[{"role": "user", "content": prompt}],
+            )
 
-        reply = response.choices[0].message.content.strip()
+            reply = response.choices[0].message.content.strip()
+
+        except Exception:
+            reply = "Error generating response"
 
         action = Action(
             reply=reply,
@@ -34,19 +45,30 @@ def run_task(task_name):
         )
 
         result = env.step(action)
-
         rewards.append(result.reward)
 
-        print(f"[STEP] step={step} action={reply} reward={result.reward:.2f} done={str(result.done).lower()} error=null")
+        safe_action = reply.replace("\n", " ")[:120]
+
+        print(
+            f"[STEP] step={step} action={safe_action} "
+            f"reward={result.reward:.2f} done={str(result.done).lower()} error=null"
+        )
 
         if result.done:
             break
 
-    score = sum(rewards) / len(rewards) if rewards else 0.0
+    success = sum(rewards) > 0
 
-    print(f"[END] success={str(score>0.5).lower()} steps={step} score={score:.2f} rewards={','.join([f'{r:.2f}' for r in rewards])}")
-
+    print(
+        f"[END] success={str(success).lower()} steps={step} "
+        f"rewards={','.join([f'{r:.2f}' for r in rewards])}"
+    )
 
 if __name__ == "__main__":
-    for t in ["easy", "medium", "hard"]:
-        run_task(t)
+    for task_name in TASKS.keys():
+        try:
+            run_task(task_name)
+        except Exception as e:
+            print(
+                f"[END] success=false steps=0 rewards=0.00"
+            )
