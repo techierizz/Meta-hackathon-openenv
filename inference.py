@@ -62,6 +62,7 @@ def run_task(task_name):
 
     print(
         f"[END] success={str(score > 0.5).lower()} steps={step} "
+        f"score={score:.2f} "
         f"rewards={','.join([f'{r:.2f}' for r in rewards])}"
     )
 
