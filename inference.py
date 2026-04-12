@@ -57,10 +57,11 @@ def run_task(task_name):
         if result.done:
             break
 
-    success = sum(rewards) > 0
+    raw_score = sum(rewards) / len(rewards) if rewards else 0.0
+    score = max(0.01, min(0.99, (raw_score + 1) / 2))
 
     print(
-        f"[END] success={str(success).lower()} steps={step} "
+        f"[END] success={str(score > 0.5).lower()} steps={step} "
         f"rewards={','.join([f'{r:.2f}' for r in rewards])}"
     )
 
