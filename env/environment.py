@@ -126,7 +126,7 @@ class SupportEnv:
 
         grader_score = grade_response(self.task, action, self.state)
 
-        reward = compute_reward(
+        raw_reward = compute_reward(
             task_meta=self.task,
             security_flag=security_flag,
             policy_ok=policy_ok,
@@ -134,6 +134,9 @@ class SupportEnv:
             grader_score=grader_score,
             steps=self.steps,
         )
+
+        reward = (raw_reward + 1) / 2
+        reward = max(0.01, min(0.99, reward))
 
         self.history.append(effective_reply)
         self.state.history = list(self.history)
