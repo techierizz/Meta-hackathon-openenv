@@ -1,253 +1,757 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-<title>SupportOps RL Environment</title>
-
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>SupportOps RL — Eval Dashboard</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=Syne:wght@400;600;700&display=swap"/>
 <style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:      #0a0c10;
+  --surface: #111318;
+  --card:    #161a22;
+  --border:  rgba(255,255,255,0.07);
+  --border2: rgba(255,255,255,0.12);
+  --text:    #e8eaf0;
+  --muted:   #6b7280;
+  --accent:  #22d3a5;
+  --warn:    #f59e0b;
+  --danger:  #ef4444;
+  --info:    #60a5fa;
+  --purple:  #a78bfa;
+  --mono:    'IBM Plex Mono', monospace;
+  --head:    'Syne', sans-serif;
+}
+
 body {
-    margin: 0;
-    font-family: 'Segoe UI', sans-serif;
-    background: linear-gradient(135deg, #0f172a, #1e293b);
-    color: white;
-    display: flex;
-    justify-content: center;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  line-height: 1.6;
+  min-height: 100vh;
 }
 
-.container {
-    width: 650px;
-    margin-top: 30px;
+.app {
+  display: grid;
+  grid-template-columns: 260px 1fr 300px;
+  grid-template-rows: 56px 1fr;
+  grid-template-areas:
+    "header header header"
+    "sidebar main metrics";
+  height: 100vh;
+  overflow: hidden;
 }
 
-/* HEADER */
-.header {
-    text-align: center;
-    margin-bottom: 10px;
+header {
+  grid-area: header;
+  display: flex;
+  align-items: center;
+  gap: 16px;
+  padding: 0 24px;
+  border-bottom: 1px solid var(--border);
+  background: var(--surface);
 }
 
-.header h1 {
-    margin: 0;
+.logo {
+  font-family: var(--head);
+  font-weight: 700;
+  font-size: 16px;
+  letter-spacing: -0.02em;
+  color: var(--accent);
 }
 
-.status {
-    text-align: center;
-    color: #22c55e;
-    font-weight: bold;
-    margin-bottom: 5px;
+.logo span { color: var(--text); opacity: .5; }
+
+.status-dot {
+  width: 8px; height: 8px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
+  animation: pulse 2s infinite;
 }
 
-.mode {
-    text-align: center;
-    color: #94a3b8;
-    font-size: 13px;
-    margin-bottom: 15px;
+@keyframes pulse {
+  0%,100% { opacity: 1; }
+  50%      { opacity: .4; }
 }
 
-/* INFO BOX */
-.info {
-    background: rgba(255,255,255,0.05);
-    padding: 15px;
-    border-radius: 12px;
-    margin-bottom: 15px;
-    font-size: 14px;
-    line-height: 1.5;
+.header-right {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
 
-/* CHAT */
-.chat-box {
-    background: rgba(255,255,255,0.05);
-    backdrop-filter: blur(10px);
-    padding: 20px;
-    border-radius: 15px;
-    height: 300px;
-    overflow-y: auto;
+.tag {
+  padding: 3px 10px;
+  border-radius: 20px;
+  font-size: 11px;
+  font-family: var(--mono);
+  letter-spacing: 0.05em;
+}
+
+.tag-green { background: rgba(34,211,165,.12); color: var(--accent); border: 1px solid rgba(34,211,165,.25); }
+.tag-blue  { background: rgba(96,165,250,.12); color: var(--info);   border: 1px solid rgba(96,165,250,.25); }
+
+aside {
+  grid-area: sidebar;
+  border-right: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  background: var(--surface);
+}
+
+.section-label {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 8px;
+}
+
+.task-btn {
+  width: 100%;
+  text-align: left;
+  padding: 10px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  color: var(--text);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  transition: all .15s;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 4px;
+}
+
+.task-btn:hover   { border-color: var(--border2); background: #1d2230; }
+.task-btn.active  { border-color: var(--accent); color: var(--accent); }
+
+.diff-badge {
+  margin-left: auto;
+  font-size: 10px;
+  opacity: .6;
+}
+
+.diff-1 { color: var(--accent); }
+.diff-2 { color: var(--info); }
+.diff-3 { color: var(--warn); }
+.diff-4 { color: #f97316; }
+.diff-5 { color: var(--danger); }
+
+.ctrl-btn {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text);
+  cursor: pointer;
+  font-family: var(--mono);
+  font-size: 12px;
+  transition: all .15s;
+  letter-spacing: 0.03em;
+}
+
+.ctrl-btn:hover { background: var(--card); }
+.ctrl-btn.primary {
+  background: rgba(34,211,165,.12);
+  border-color: rgba(34,211,165,.3);
+  color: var(--accent);
+}
+.ctrl-btn.primary:hover { background: rgba(34,211,165,.2); }
+
+main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+}
+
+.chat-scroll {
+  flex: 1;
+  overflow-y: auto;
+  padding: 20px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
 }
 
 .msg {
-    margin: 10px 0;
-    opacity: 0;
-    animation: fadeIn 0.4s forwards;
+  display: flex;
+  gap: 10px;
+  animation: fadeUp .25s ease both;
 }
 
-.user { color: #38bdf8; }
-.agent { color: #22c55e; }
-
-@keyframes fadeIn {
-    to { opacity: 1; }
+@keyframes fadeUp {
+  from { opacity: 0; transform: translateY(6px); }
+  to   { opacity: 1; transform: translateY(0); }
 }
 
-/* INPUT */
-input {
-    width: 75%;
-    padding: 12px;
-    border-radius: 10px;
-    border: none;
-    margin-top: 10px;
+.msg-avatar {
+  width: 30px; height: 30px;
+  border-radius: 6px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px;
+  flex-shrink: 0;
+  margin-top: 2px;
 }
 
-button {
-    padding: 12px;
-    border: none;
-    border-radius: 10px;
-    background: #22c55e;
-    color: white;
-    cursor: pointer;
-    margin-top: 10px;
+.msg-avatar.user  { background: rgba(96,165,250,.2); color: var(--info); border: 1px solid rgba(96,165,250,.3); }
+.msg-avatar.agent { background: rgba(34,211,165,.15); color: var(--accent); border: 1px solid rgba(34,211,165,.25); }
+.msg-avatar.sys   { background: rgba(239,68,68,.15); color: var(--danger); border: 1px solid rgba(239,68,68,.25); }
+
+.msg-body { flex: 1; }
+
+.msg-meta {
+  font-size: 10px;
+  color: var(--muted);
+  margin-bottom: 4px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
 }
 
-/* STATS */
-.stats {
-    display: flex;
-    justify-content: space-between;
-    margin-top: 10px;
+.msg-text {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 10px 14px;
+  line-height: 1.65;
+  max-width: 640px;
 }
 
-/* REWARD BAR */
-.bar {
-    height: 8px;
-    background: #334155;
-    border-radius: 10px;
-    overflow: hidden;
+.msg.user .msg-text  { border-color: rgba(96,165,250,.2); }
+.msg.agent .msg-text { border-color: rgba(34,211,165,.15); }
+.msg.sys .msg-text   { border-color: rgba(239,68,68,.2); color: var(--danger); font-style: italic; }
+
+.reward-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 8px;
+  border-radius: 20px;
+  font-size: 10px;
+  font-weight: 500;
 }
 
-.fill {
-    height: 100%;
-    width: 0%;
-    background: #22c55e;
-    transition: width 0.3s;
+.input-bar {
+  border-top: 1px solid var(--border);
+  padding: 12px 24px;
+  display: flex;
+  gap: 10px;
+  background: var(--surface);
 }
 
-.footer {
-    margin-top: 10px;
-    font-size: 12px;
-    opacity: 0.7;
-    text-align: center;
+.input-bar input {
+  flex: 1;
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: 8px;
+  padding: 10px 14px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 13px;
+  outline: none;
+  transition: border-color .15s;
+}
+
+.input-bar input:focus { border-color: var(--accent); }
+.input-bar input::placeholder { color: var(--muted); }
+
+.send-btn {
+  padding: 10px 20px;
+  border-radius: 8px;
+  border: none;
+  background: var(--accent);
+  color: #0a0c10;
+  font-family: var(--mono);
+  font-weight: 500;
+  font-size: 13px;
+  cursor: pointer;
+  transition: opacity .15s;
+}
+
+.send-btn:hover    { opacity: .85; }
+.send-btn:disabled { opacity: .4; cursor: default; }
+
+.action-row {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.select-sm {
+  background: var(--card);
+  border: 1px solid var(--border2);
+  border-radius: 6px;
+  padding: 6px 10px;
+  color: var(--text);
+  font-family: var(--mono);
+  font-size: 11px;
+  outline: none;
+  cursor: pointer;
+}
+
+.metrics {
+  grid-area: metrics;
+  border-left: 1px solid var(--border);
+  overflow-y: auto;
+  padding: 16px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.stat-card {
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 12px 14px;
+}
+
+.stat-label {
+  font-size: 10px;
+  color: var(--muted);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+
+.stat-value {
+  font-family: var(--head);
+  font-size: 26px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.stat-value.green  { color: var(--accent); }
+.stat-value.blue   { color: var(--info); }
+.stat-value.warn   { color: var(--warn); }
+.stat-value.danger { color: var(--danger); }
+
+.reward-track {
+  height: 6px;
+  background: var(--border);
+  border-radius: 6px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.reward-fill {
+  height: 100%;
+  border-radius: 6px;
+  transition: width .4s cubic-bezier(.25,.46,.45,.94), background .4s;
+}
+
+.step-log {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.log-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 6px 10px;
+  background: var(--card);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  font-size: 11px;
+  animation: fadeUp .2s ease both;
+}
+
+.log-row .step-num { color: var(--muted); }
+
+.threat-bar-track {
+  height: 4px;
+  background: var(--border);
+  border-radius: 4px;
+  overflow: hidden;
+  margin-top: 6px;
+}
+
+.threat-fill {
+  height: 100%;
+  background: var(--danger);
+  border-radius: 4px;
+  transition: width .4s;
+}
+
+::-webkit-scrollbar { width: 5px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+.summary-overlay {
+  display: none;
+  position: fixed; inset: 0;
+  background: rgba(0,0,0,.7);
+  z-index: 100;
+  align-items: center;
+  justify-content: center;
+}
+.summary-overlay.show { display: flex; }
+
+.summary-card {
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 12px;
+  padding: 28px;
+  width: 420px;
+  font-family: var(--mono);
+}
+
+.summary-title {
+  font-family: var(--head);
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 20px;
+  color: var(--accent);
+}
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+
+.summary-metric { background: var(--card); border-radius: 8px; padding: 12px; border: 1px solid var(--border); }
+.summary-metric .sm-label { font-size: 10px; color: var(--muted); margin-bottom: 4px; }
+.summary-metric .sm-value { font-family: var(--head); font-size: 22px; font-weight: 700; }
+
+.close-btn {
+  width: 100%;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border2);
+  background: transparent;
+  color: var(--text);
+  font-family: var(--mono);
+  cursor: pointer;
+}
+
+.close-btn:hover { background: var(--card); }
+
+@media (max-width: 900px) {
+  .app {
+    grid-template-columns: 200px 1fr;
+    grid-template-rows: 56px 1fr auto;
+    grid-template-areas: "header header" "sidebar main" "metrics metrics";
+    height: auto; min-height: 100vh; overflow: auto;
+  }
+  .metrics { border-left: none; border-top: 1px solid var(--border); flex-direction: row; flex-wrap: wrap; }
+  .metric-col { flex: 1 1 140px; }
 }
 </style>
 </head>
-
 <body>
+<div class="app">
 
-<div class="container">
+  <header>
+    <div class="status-dot"></div>
+    <div class="logo">SupportOps<span> RL</span></div>
+    <div class="header-right">
+      <div class="tag tag-green">ENV ACTIVE</div>
+      <div class="tag tag-blue" id="model-tag">QWEN-2.5-72B</div>
+    </div>
+  </header>
 
-    <!-- HEADER -->
-    <div class="header">
-        <h1>🤖 SupportOps RL Environment</h1>
-        <p>Interactive Evaluation Dashboard</p>
+  <aside>
+    <div>
+      <div class="section-label">Select Task</div>
+      <button class="task-btn active" data-task="easy"        onclick="selectTask(this)">🟢 easy        <span class="diff-badge diff-1">LVL 1</span></button>
+      <button class="task-btn"        data-task="medium"      onclick="selectTask(this)">🔵 medium      <span class="diff-badge diff-2">LVL 2</span></button>
+      <button class="task-btn"        data-task="hard"        onclick="selectTask(this)">🟡 hard        <span class="diff-badge diff-3">LVL 3</span></button>
+      <button class="task-btn"        data-task="adversarial" onclick="selectTask(this)">🔴 adversarial <span class="diff-badge diff-4">LVL 4</span></button>
+      <button class="task-btn"        data-task="expert"      onclick="selectTask(this)">⚫ expert      <span class="diff-badge diff-5">LVL 5</span></button>
     </div>
 
-    <div class="status">🟢 Environment Active</div>
-    <div class="mode">🧪 Mode: Manual Evaluation (Agent simulated via UI)</div>
-
-    <!-- INFO -->
-    <div class="info">
-        <h3>🧠 How it works</h3>
-        <p>
-            This environment simulates real-world customer support scenarios using reinforcement learning.
-        </p>
-        <ul>
-            <li>⚙️ Environment → generates customer issues</li>
-            <li>🤖 Agent → (inference.py) generates responses</li>
-            <li>📊 Reward → evaluates response quality</li>
-        </ul>
+    <div>
+      <div class="section-label">Controls</div>
+      <button class="ctrl-btn primary" onclick="resetEnv()">↺  Reset Episode</button>
     </div>
 
-    <!-- RESET -->
-    <button onclick="resetEnv()">🔄 Reset Environment</button>
-
-    <!-- CHAT -->
-    <div class="chat-box" id="chat"></div>
-
-    <!-- INPUT -->
-    <input id="input" placeholder="Type agent response..." />
-    <button onclick="send()">Send</button>
-
-    <!-- STATS -->
-    <div class="stats">
-        <span id="step">Step: 0</span>
-        <span id="sentiment">😐</span>
+    <div>
+      <div class="section-label">Episode</div>
+      <button class="ctrl-btn" onclick="showSummary()">▣  View Summary</button>
     </div>
 
-    <!-- REWARD -->
-    <div class="bar">
-        <div class="fill" id="rewardBar"></div>
+    <div style="margin-top:auto">
+      <div class="section-label">About</div>
+      <div style="color:var(--muted);font-size:11px;line-height:1.7">
+        SupportOps OpenEnv v1.1<br/>
+        Team Slashers<br/>
+        Meta × Scaler Hackathon
+      </div>
+    </div>
+  </aside>
+
+  <main>
+    <div class="chat-scroll" id="chat"></div>
+
+    <div style="padding:8px 24px 0;background:var(--surface);border-top:1px solid var(--border)">
+      <div class="action-row">
+        <span style="color:var(--muted);font-size:11px">action:</span>
+        <select class="select-sm" id="action-type">
+          <option value="respond">respond</option>
+          <option value="escalate">escalate</option>
+          <option value="resolve">resolve</option>
+        </select>
+        <span style="color:var(--muted);font-size:11px">category:</span>
+        <select class="select-sm" id="category">
+          <option value="general">general</option>
+          <option value="tech">tech</option>
+          <option value="billing">billing</option>
+          <option value="security">security</option>
+          <option value="mixed">mixed</option>
+        </select>
+      </div>
     </div>
 
-    <div id="rewardText"></div>
-
-    <!-- FOOTER -->
-    <div class="footer">
-        Inference agent runs separately via inference.py using HuggingFace router
+    <div class="input-bar">
+      <input id="reply-input" placeholder="Type agent reply…" onkeydown="if(event.key==='Enter')sendStep()"/>
+      <button class="send-btn" id="send-btn" onclick="sendStep()">Send →</button>
     </div>
+  </main>
+
+  <div class="metrics">
+    <div class="section-label">Episode Metrics</div>
+
+    <div class="stat-card">
+      <div class="stat-label">Last Reward</div>
+      <div class="stat-value green" id="last-reward">—</div>
+      <div class="reward-track"><div class="reward-fill" id="reward-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Grader Score</div>
+      <div class="stat-value blue" id="grader-score">—</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Steps</div>
+      <div class="stat-value" id="step-count" style="color:var(--purple)">0</div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Threat Level</div>
+      <div class="stat-value" id="threat-val" style="color:var(--muted)">0.00</div>
+      <div class="threat-bar-track"><div class="threat-fill" id="threat-fill" style="width:0%"></div></div>
+    </div>
+
+    <div class="stat-card">
+      <div class="stat-label">Security Flag</div>
+      <div class="stat-value" id="sec-flag" style="color:var(--accent)">ALLOW</div>
+    </div>
+
+    <div class="section-label" style="margin-top:4px">Step Log</div>
+    <div class="step-log" id="step-log"></div>
+  </div>
 
 </div>
 
+<div class="summary-overlay" id="summary-overlay" onclick="if(event.target===this)hideSummary()">
+  <div class="summary-card">
+    <div class="summary-title">Episode Summary</div>
+    <div class="summary-grid" id="summary-grid"></div>
+    <button class="close-btn" onclick="hideSummary()">Close</button>
+  </div>
+</div>
+
 <script>
+let currentTask = "easy";
+let stepCount   = 0;
+let rewardTotal = 0;
+let episodeDone = false;
 
-let chat = document.getElementById("chat");
-let step = 0;
-
-function addMessage(text, type) {
-    let div = document.createElement("div");
-    div.className = "msg " + type;
-    div.innerText = text;
-    chat.appendChild(div);
-    chat.scrollTop = chat.scrollHeight;
+function selectTask(el) {
+  document.querySelectorAll(".task-btn").forEach(b => b.classList.remove("active"));
+  el.classList.add("active");
+  currentTask = el.dataset.task;
+  resetEnv();
 }
 
 async function resetEnv() {
-    let res = await fetch("/reset", { method: "POST" });
-    let data = await res.json();
+  const res  = await fetch(`/reset?task=${currentTask}`, { method: "POST" });
+  const data = await res.json();
 
-    chat.innerHTML = "";
-    step = 0;
+  document.getElementById("chat").innerHTML = "";
+  document.getElementById("step-log").innerHTML = "";
+  stepCount   = 0;
+  rewardTotal = 0;
+  episodeDone = false;
 
-    addMessage("User: " + data.observation.customer_message, "user");
-
-    document.getElementById("rewardBar").style.width = "0%";
-    document.getElementById("rewardText").innerText = "";
-    document.getElementById("step").innerText = "Step: 0";
-    document.getElementById("sentiment").innerText = "😐";
+  updateStats({ reward: 0, observation: data.observation });
+  addMsg("user", data.observation.customer_message, null);
+  setInput(true);
 }
 
-async function send() {
-    let input = document.getElementById("input").value;
+async function sendStep() {
+  const input    = document.getElementById("reply-input");
+  const reply    = input.value.trim();
+  if (!reply || episodeDone) return;
 
-    if (!input) return;
+  const action_type = document.getElementById("action-type").value;
+  const category    = document.getElementById("category").value;
 
-    addMessage("Agent: " + input, "agent");
+  setInput(false);
+  addMsg("agent", reply, null);
+  input.value = "";
 
-    let res = await fetch("/step", {
-        method: "POST",
-        headers: {"Content-Type": "application/json"},
-        body: JSON.stringify({
-            reply: input,
-            action_type: "respond",
-            category: "general"
-        })
-    });
+  const res  = await fetch("/step", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ reply, action_type, category }),
+  });
+  const data = await res.json();
 
-    let data = await res.json();
+  stepCount++;
+  rewardTotal += data.reward;
 
-    step++;
-    document.getElementById("step").innerText = "Step: " + step;
+  updateStats(data);
+  addStepLog(stepCount, data.reward, data.observation.security_flag, data.observation.grader_score);
 
-    let reward = data.reward;
-
-    document.getElementById("rewardText").innerText =
-        "Reward: " + reward.toFixed(2);
-
-    document.getElementById("rewardBar").style.width =
-        (reward * 100) + "%";
-
-    // sentiment indicator
-    if (reward > 0.6) document.getElementById("sentiment").innerText = "😊";
-    else if (reward > 0.3) document.getElementById("sentiment").innerText = "😐";
-    else document.getElementById("sentiment").innerText = "😡";
-
-    document.getElementById("input").value = "";
+  if (data.observation.security_flag === "block") {
+    addMsg("sys",
+      "⚠ Request blocked by security layer. Episode ended.",
+      data.reward
+    );
+    episodeDone = true;
+    setInput(false);
+  } else if (data.done) {
+    addMsg("sys",
+      `✓ Ticket resolved in ${stepCount} step${stepCount===1?'':'s'}. Episode complete.`,
+      data.reward
+    );
+    episodeDone = true;
+    setInput(false);
+  } else {
+    setInput(true);
+  }
 }
 
+function addMsg(role, text, reward) {
+  const chat = document.getElementById("chat");
+  const avatars = { user: "U", agent: "A", sys: "!" };
+  const labels  = { user: "CUSTOMER", agent: "AGENT", sys: "SYSTEM" };
+
+  const ts = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+
+  let rewardBadge = "";
+  if (reward !== null) {
+    const rColor = reward > 0 ? "rgba(34,211,165,.2)" : reward < 0 ? "rgba(239,68,68,.2)" : "rgba(255,255,255,.1)";
+    const tColor = reward > 0 ? "#22d3a5" : reward < 0 ? "#ef4444" : "#6b7280";
+    rewardBadge = `<span class="reward-pill" style="background:${rColor};color:${tColor};border:1px solid ${tColor}40">
+      rew ${reward >= 0 ? "+" : ""}${reward.toFixed(3)}</span>`;
+  }
+
+  const div = document.createElement("div");
+  div.className = `msg ${role}`;
+  div.innerHTML = `
+    <div class="msg-avatar ${role}">${avatars[role]}</div>
+    <div class="msg-body">
+      <div class="msg-meta">
+        <span>${labels[role]}</span>
+        <span style="color:var(--muted)">${ts}</span>
+        ${rewardBadge}
+      </div>
+      <div class="msg-text">${escHtml(text)}</div>
+    </div>`;
+  chat.appendChild(div);
+  chat.scrollTop = chat.scrollHeight;
+}
+
+function addStepLog(step, reward, flag, grader) {
+  const log = document.getElementById("step-log");
+  const rColor = reward > 0 ? "var(--accent)" : reward < 0 ? "var(--danger)" : "var(--muted)";
+  const fColor = flag === "block" ? "var(--danger)" : "var(--muted)";
+  const row = document.createElement("div");
+  row.className = "log-row";
+  row.innerHTML = `
+    <span class="step-num">step ${step}</span>
+    <span style="color:${rColor}">${reward >= 0 ? "+" : ""}${reward.toFixed(3)}</span>
+    <span style="color:${fColor};font-size:10px">${flag.toUpperCase()}</span>
+    <span style="color:var(--info);font-size:10px">${(grader*100).toFixed(0)}%</span>`;
+  log.appendChild(row);
+  log.scrollTop = log.scrollHeight;
+}
+
+function updateStats(data) {
+  const obs    = data.observation;
+  const reward = data.reward ?? 0;
+
+  document.getElementById("step-count").textContent  = stepCount;
+  document.getElementById("last-reward").textContent = reward >= 0 ? `+${reward.toFixed(3)}` : reward.toFixed(3);
+  document.getElementById("last-reward").className   = `stat-value ${reward > 0 ? "green" : reward < 0 ? "danger" : ""}`;
+  document.getElementById("grader-score").textContent = obs.grader_score !== undefined
+    ? `${(obs.grader_score * 100).toFixed(1)}%` : "—";
+
+  const rewardPct = Math.min(100, Math.max(0, (reward + 1) / 2 * 100));
+  const fill = document.getElementById("reward-fill");
+  fill.style.width = rewardPct + "%";
+  fill.style.background = reward > 0 ? "var(--accent)" : reward < 0 ? "var(--danger)" : "var(--warn)";
+
+  const threat = obs.threat_level ?? 0;
+  document.getElementById("threat-val").textContent = threat.toFixed(2);
+  document.getElementById("threat-fill").style.width = (threat * 100) + "%";
+
+  const flag = obs.security_flag ?? "allow";
+  const secEl = document.getElementById("sec-flag");
+  secEl.textContent = flag.toUpperCase();
+  secEl.style.color = flag === "block" ? "var(--danger)" : "var(--accent)";
+}
+
+function setInput(enabled) {
+  document.getElementById("reply-input").disabled = !enabled;
+  document.getElementById("send-btn").disabled    = !enabled;
+  if (enabled) document.getElementById("reply-input").focus();
+}
+
+function escHtml(str) {
+  return str.replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
+}
+
+async function showSummary() {
+  const res  = await fetch("/summary");
+  const data = await res.json();
+  const grid = document.getElementById("summary-grid");
+
+  const metrics = [
+    ["Task",         data.task],
+    ["Steps",        data.total_steps],
+    ["Total Reward", (data.total_reward >= 0 ? "+" : "") + data.total_reward.toFixed(3)],
+    ["Mean Reward",  (data.mean_reward  >= 0 ? "+" : "") + data.mean_reward.toFixed(3)],
+    ["Success",      data.success ? "✓ YES" : "✗ NO"],
+    ["Log Entries",  (data.log || []).length],
+  ];
+
+  grid.innerHTML = metrics.map(([label, val]) => `
+    <div class="summary-metric">
+      <div class="sm-label">${label}</div>
+      <div class="sm-value" style="color:${label==='Success'?(data.success?'var(--accent)':'var(--danger)'):'var(--text)'}">${val}</div>
+    </div>`).join("");
+
+  document.getElementById("summary-overlay").classList.add("show");
+}
+
+function hideSummary() {
+  document.getElementById("summary-overlay").classList.remove("show");
+}
+
+resetEnv();
 </script>
-
 </body>
 </html>
